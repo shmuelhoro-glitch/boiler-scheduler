@@ -93,7 +93,7 @@ function showPin(wrong) {
     <input id="p" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" dir="ltr">
     <button class="btn save" id="go">כניסה</button></div>`;
   $("#go").onclick = () => { pin = $("#p").value.trim(); try { localStorage.setItem("pin", pin); } catch {} ; start(); };
-  $("#p").onkeydown = e => e.key === "Enter" && $("#go").click();
+  $("#p").onkeydown = e => { if (e.key === "Enter") $("#go").click(); };
 }
 
 async function start() { data = await api("/api/schedule"); render(); }
