@@ -73,6 +73,9 @@
 const DOW = ["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
 const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 let pin = ""; try { pin = localStorage.getItem("pin") || ""; } catch {}
+// login link: /#pin=XXXX saves the code once, then removes it from the address bar
+const hashPin = location.hash.match(/pin=(\d+)/)?.[1];
+if (hashPin) { pin = hashPin; try { localStorage.setItem("pin", pin); } catch {} ; history.replaceState(null, "", "/"); }
 let data = null, view = new Date(); view.setDate(1);
 const $ = s => document.querySelector(s);
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
