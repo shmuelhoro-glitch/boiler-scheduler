@@ -1,0 +1,18 @@
+name = "boiler"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html", "**/*.svg"]
+fallthrough = false
+
+[[rules]]
+type = "Data"
+globs = ["**/*.png"]
+fallthrough = false
+
+# filled in after `wrangler kv namespace create SCHED`
+[[kv_namespaces]]
+binding = "SCHED"
+id = "7efd318ca5e64c7d810c129a6c76728b"

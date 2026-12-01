@@ -1,6 +1,4 @@
 requests
-icalendar
-recurring-ical-events
 gassist-text
 google-auth
 google-auth-oauthlib

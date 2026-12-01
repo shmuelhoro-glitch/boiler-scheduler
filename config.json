@@ -1,5 +1,4 @@
 {
- "default_time": "20:30",
  "location": {"name": "Petah Tikva", "lat": 32.087, "lon": 34.887},
  "duration_rules": [
   {"min_radiation": 22, "minutes": 0},

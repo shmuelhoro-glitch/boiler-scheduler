@@ -1,0 +1,74 @@
+// Boiler app: calendar page + JSON store (KV). The GitHub Action reads /api/schedule.
+import PAGE from "./page.html";
+import ICON_SVG from "./icon.svg";
+import ICON_PNG from "./icon.png";
+
+const MANIFEST = JSON.stringify({
+  name: "הדוד", short_name: "הדוד", lang: "he", dir: "rtl",
+  start_url: "/", display: "standalone", background_color: "#f4f1ea", theme_color: "#f4f1ea",
+  icons: [
+    { src: "/icon.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+  ],
+});
+// minimal service worker: needed so phones offer "install"; always goes to the network
+const SW = `self.addEventListener("fetch", e => e.respondWith(fetch(e.request)));`;
+const STATIC = {
+  "/manifest.json": [MANIFEST, "application/manifest+json"],
+  "/sw.js": [SW, "text/javascript"],
+  "/icon.svg": [ICON_SVG, "image/svg+xml"],
+  "/icon.png": [ICON_PNG, "image/png"],
+};
+
+const DEFAULTS = { weekday: "20:30", friday: "12:00" };
+const KEY = "schedule";
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+
+async function load(env) {
+  return (await env.SCHED.get(KEY, "json")) || { days: {}, status: null };
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname === "/") {
+      return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
+    }
+    if (STATIC[url.pathname]) {
+      const [body, type] = STATIC[url.pathname];
+      return new Response(body, { headers: { "content-type": type, "cache-control": "public, max-age=86400" } });
+    }
+    if (!url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
+    if (req.headers.get("x-pin") !== env.PIN) return json({ error: "pin" }, 401);
+
+    const data = await load(env);
+
+    if (url.pathname === "/api/schedule" && req.method === "GET") {
+      return json({ ...data, defaults: DEFAULTS });
+    }
+
+    const day = url.pathname.match(/^\/api\/day\/(\d{4}-\d{2}-\d{2})$/)?.[1];
+    if (day && req.method === "PUT") {
+      const body = await req.json();
+      if (!/^\d{2}:\d{2}$/.test(body.time || "")) return json({ error: "time" }, 400);
+      const minutes = body.minutes == null || body.minutes === "" ? null : Number(body.minutes);
+      if (minutes !== null && !(minutes >= 0 && minutes <= 180)) return json({ error: "minutes" }, 400);
+      data.days[day] = { time: body.time, minutes };
+    } else if (day && req.method === "DELETE") {
+      delete data.days[day];
+    } else if (url.pathname === "/api/status" && req.method === "POST") {
+      data.status = { ...(await req.json()), at: new Date().toISOString() };
+    } else {
+      return json({ error: "bad request" }, 400);
+    }
+
+    // drop days older than 7 days
+    const cutoff = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+    for (const d of Object.keys(data.days)) if (d < cutoff) delete data.days[d];
+
+    await env.SCHED.put(KEY, JSON.stringify(data));
+    return json({ ok: true, days: data.days });
+  },
+};

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f1ea">
+<title>הדוד</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="הדוד">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #fffdf8; --ink: #23201b; --muted: #8a8378; --line: #e6e0d4;
+    --on: #e2572b; --on-soft: #fbe3d9; --fri: #b5651d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17140f; --card: #211d17; --ink: #f2ede3; --muted: #9a9284; --line: #352f26;
+            --on: #ff7a4d; --on-soft: #3f2418; --fri: #e0a060; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 460px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px 40px; }
+  h1 { font-size: 26px; margin: 4px 0 2px; letter-spacing: -.3px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+  .status { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+            padding: 12px 14px; font-size: 14px; margin-bottom: 16px; }
+  .status b { color: var(--on); }
+  .cal { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .head h2 { font-size: 18px; margin: 0; }
+  .nav { border: 0; background: none; color: var(--ink); font-size: 22px; width: 40px; height: 40px;
+         border-radius: 50%; cursor: pointer; }
+  .nav:active { background: var(--line); }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .dow { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 4px; }
+  .day { aspect-ratio: 1 / 1.1; border: 0; border-radius: 12px; background: none; color: var(--ink);
+         font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; gap: 1px; padding: 0; }
+  .day .n { font-size: 16px; font-weight: 600; }
+  .day .t { font-size: 10.5px; height: 13px; }
+  .day.fri .n { color: var(--fri); }
+  .day.today { outline: 2px solid var(--line); }
+  .day.on { background: var(--on); color: #fff; }
+  .day.on .n { color: #fff; }
+  .day:disabled { opacity: .3; cursor: default; }
+  .hint { color: var(--muted); font-size: 13px; text-align: center; margin-top: 12px; }
+  .sheet-bg { position: fixed; inset: 0; background: #0006; display: none; align-items: flex-end; justify-content: center; }
+  .sheet-bg.open { display: flex; }
+  .sheet { background: var(--card); width: 100%; max-width: 460px; border-radius: 22px 22px 0 0;
+           padding: 20px 18px 28px; }
+  .sheet h3 { margin: 0 0 14px; font-size: 19px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
+  input { width: 100%; font: inherit; font-size: 18px; padding: 10px 12px; border-radius: 12px;
+          border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .row { display: flex; gap: 10px; margin-top: 18px; }
+  .btn { flex: 1; border: 0; border-radius: 12px; padding: 13px; font: inherit; font-weight: 600; cursor: pointer; }
+  .save { background: var(--on); color: #fff; }
+  .del { background: var(--on-soft); color: var(--on); }
+  .pin { text-align: center; padding-top: 60px; }
+  .pin input { max-width: 200px; text-align: center; letter-spacing: 6px; margin: 12px auto; display: block; }
+  .pin .btn { max-width: 200px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="sheet-bg" id="bg"><div class="sheet" id="sheet"></div></div>
+<script>
+const DOW = ["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+let pin = ""; try { pin = localStorage.getItem("pin") || ""; } catch {}
+let data = null, view = new Date(); view.setDate(1);
+const $ = s => document.querySelector(s);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const todayIso = iso(new Date());
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "x-pin": pin, "content-type": "application/json" } });
+  if (r.status === 401) { pin = ""; try { localStorage.removeItem("pin"); } catch {} ; showPin(true); throw 0; }
+  return r.json();
+}
+
+function showPin(wrong) {
+  $("#app").innerHTML = `<div class="pin"><h1>🔥 הדוד</h1>
+    <div class="sub">${wrong ? "קוד שגוי, נסה שוב" : "הכנס קוד"}</div>
+    <input id="p" type="password" inputmode="numeric" autofocus>
+    <button class="btn save" id="go">כניסה</button></div>`;
+  $("#go").onclick = () => { pin = $("#p").value.trim(); try { localStorage.setItem("pin", pin); } catch {} ; start(); };
+  $("#p").onkeydown = e => e.key === "Enter" && $("#go").click();
+}
+
+async function start() { data = await api("/api/schedule"); render(); }
+
+const defTime = d => d.getDay() === 5 ? data.defaults.friday : data.defaults.weekday;
+
+function statusLine() {
+  const next = Object.keys(data.days).filter(d => d >= todayIso).sort()[0];
+  let s = next ? `ההפעלה הבאה: <b>${fmt(next)} ב-${data.days[next].time}</b>` : "אין הפעלות מתוכננות";
+  const st = data.status;
+  if (st && st.text) s += `<br><span style="color:var(--muted)">${st.text}</span>`;
+  return s;
+}
+function fmt(d) { const x = new Date(d + "T00:00"); return `יום ${DOW[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`; }
+
+function render() {
+  const y = view.getFullYear(), m = view.getMonth();
+  const first = new Date(y, m, 1).getDay(), count = new Date(y, m + 1, 0).getDate();
+  let cells = DOW.map(d => `<div class="dow">${d}</div>`).join("") + "<div></div>".repeat(first);
+  for (let i = 1; i <= count; i++) {
+    const d = new Date(y, m, i), k = iso(d), e = data.days[k];
+    const cls = ["day", d.getDay() === 5 && "fri", k === todayIso && "today", e && "on"].filter(Boolean).join(" ");
+    cells += `<button class="${cls}" data-d="${k}" ${k < todayIso ? "disabled" : ""}>
+      <span class="n">${i}</span><span class="t">${e ? e.time : ""}</span></button>`;
+  }
+  $("#app").innerHTML = `<h1>🔥 הדוד</h1>
+    <div class="sub">בחירת ימים להפעלה · ברירת מחדל ${data.defaults.weekday}, שישי ${data.defaults.friday}</div>
+    <div class="status">${statusLine()}</div>
+    <div class="cal"><div class="head">
+      <button class="nav" id="prev" aria-label="חודש קודם">›</button>
+      <h2>${MONTHS[m]} ${y}</h2>
+      <button class="nav" id="next" aria-label="חודש הבא">‹</button></div>
+      <div class="grid">${cells}</div></div>
+    <div class="hint">לחיצה על יום מוסיפה הפעלה · לחיצה על יום מסומן לעריכה</div>`;
+  $("#prev").onclick = () => { view.setMonth(m - 1); render(); };
+  $("#next").onclick = () => { view.setMonth(m + 1); render(); };
+  document.querySelectorAll(".day:not(:disabled)").forEach(b => b.onclick = () => tap(b.dataset.d));
+}
+
+async function tap(k) {
+  if (!data.days[k]) {
+    const r = await api(`/api/day/${k}`, { method: "PUT", body: JSON.stringify({ time: defTime(new Date(k + "T00:00")), minutes: null }) });
+    data.days = r.days; render(); return;
+  }
+  const e = data.days[k];
+  $("#sheet").innerHTML = `<h3>${fmt(k)}</h3>
+    <label>שעת הפעלה</label><input id="t" type="time" value="${e.time}">
+    <label>כמה דקות (ריק = לפי מזג האוויר)</label>
+    <input id="mn" type="number" inputmode="numeric" min="0" max="180" placeholder="לפי מזג האוויר" value="${e.minutes ?? ""}">
+    <div class="row"><button class="btn save" id="sv">שמירה</button><button class="btn del" id="dl">ביטול ההפעלה</button></div>`;
+  $("#bg").classList.add("open");
+  $("#sv").onclick = async () => {
+    const r = await api(`/api/day/${k}`, { method: "PUT", body: JSON.stringify({ time: $("#t").value, minutes: $("#mn").value }) });
+    if (r.days) data.days = r.days; close();
+  };
+  $("#dl").onclick = async () => { const r = await api(`/api/day/${k}`, { method: "DELETE" }); data.days = r.days; close(); };
+}
+function close() { $("#bg").classList.remove("open"); render(); }
+$("#bg").onclick = e => e.target.id === "bg" && close();
+
+pin ? start().catch(() => {}) : showPin();
+// refresh when the app comes back to the foreground
+document.addEventListener("visibilitychange", () => { if (!document.hidden && pin && data) start().catch(() => {}); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+</script>
+</body>
+</html>

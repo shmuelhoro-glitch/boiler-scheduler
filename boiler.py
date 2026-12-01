@@ -25,30 +25,25 @@ if (ROOT / ".env").exists():
             os.environ.setdefault(k.strip(), v.strip().strip('"'))
 
 
-# ---------- calendar ----------
-def todays_start(ics_text: str, today: dt.date):
-    """Return (start datetime, override minutes or None) for today's event, or None."""
-    import icalendar
-    import recurring_ical_events
+# ---------- schedule (from the boiler app) ----------
+def app_call(method: str, path: str, body=None):
+    url = os.environ["APP_URL"].strip("﻿ /") + path
+    try:
+        r = requests.request(method, url, json=body, timeout=20,
+                             headers={"x-pin": os.environ["APP_PIN"].strip("﻿ ")})
+        r.raise_for_status()
+        return r.json()
+    except Exception as e:  # never print the URL/PIN
+        sys.exit(f"app call failed: {type(e).__name__}")
 
-    cal = icalendar.Calendar.from_ical(ics_text)
-    events = recurring_ical_events.of(cal).at(today)
-    best = None
-    for ev in events:
-        start = ev.get("DTSTART").dt
-        title = str(ev.get("SUMMARY", ""))
-        if isinstance(start, dt.datetime):
-            start = start.astimezone(TZ) if start.tzinfo else start.replace(tzinfo=TZ)
-            if start.date() != today:
-                continue
-        else:  # all-day event -> default time
-            h, m = map(int, CONFIG["default_time"].split(":"))
-            start = dt.datetime.combine(today, dt.time(h, m), TZ)
-        num = re.search(r"\d+", title)
-        override = int(num.group()) if num else None
-        if best is None or start < best[0]:
-            best = (start, override)
-    return best
+
+def todays_start(days: dict, today: dt.date):
+    """Return (start datetime, override minutes or None) for today, or None."""
+    e = days.get(today.isoformat())
+    if not e:
+        return None
+    h, m = map(int, e["time"].split(":"))
+    return dt.datetime.combine(today, dt.time(h, m), TZ), e.get("minutes")
 
 
 # ---------- weather ----------
@@ -122,7 +117,7 @@ def load_state(today: dt.date) -> dict:
     s = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
     off_at = s.get("off_at")
     if s.get("day") != today.isoformat():
-        s = {"day": today.isoformat(), "manual": False, "done": False}
+        s = {"day": today.isoformat(), "manual": False, "done": False, "note": s.get("note")}
     s["off_at"] = off_at  # a pending turn-off survives midnight
     return s
 
@@ -139,6 +134,7 @@ def step(now: dt.datetime, state: dict, assistant, schedule, get_minutes) -> dic
     if not state.get("off_at") and not state["done"] and not state["manual"]:
         if assistant.is_on():
             state["manual"] = True
+            state["note"] = f"היום ({now:%d/%m}): הדוד הופעל ידנית, ההפעלה האוטומטית בוטלה"
             print("  manual turn-on detected -> skipping today")
 
     # 3. scheduled run
@@ -146,9 +142,12 @@ def step(now: dt.datetime, state: dict, assistant, schedule, get_minutes) -> dic
         start, override = schedule
         late = (now - start).total_seconds() / 60
         if 0 <= late <= CONFIG["max_late_minutes"]:
-            minutes, why = (override, "from event title") if override is not None else get_minutes()
+            minutes, why = (override, "set by user") if override is not None else get_minutes()
             print(f"  scheduled run: {minutes} min ({why})")
             state["done"] = True
+            how = "לפי בחירה" if override is not None else "לפי מזג האוויר"
+            state["note"] = (f"היום ({now:%d/%m}): הופעל ב-{now:%H:%M} ל-{minutes} דקות ({how})" if minutes > 0
+                             else f"היום ({now:%d/%m}): יום שמשי, לא היה צורך להפעיל")
             if minutes > 0:
                 assistant.say(CONFIG["assistant"]["on"])
                 state["off_at"] = (now + dt.timedelta(minutes=minutes)).isoformat()
@@ -159,14 +158,13 @@ def main():
     now = dt.datetime.now(TZ)
     today = now.date()
     state = load_state(today)
-    try:
-        ics = requests.get(os.environ["CALENDAR_ICS_URL"].strip("﻿ \n\r\t"), timeout=20).text
-    except Exception as e:  # never print the secret URL
-        sys.exit(f"calendar fetch failed: {type(e).__name__}")
-    schedule = todays_start(ics, today)
+    schedule = todays_start(app_call("GET", "/api/schedule")["days"], today)
     print(f"{now:%Y-%m-%d %H:%M} schedule={schedule} state={state}")
+    note_before = state.get("note")
     state = step(now, state, Assistant(), schedule, lambda: weather_minutes(today))
     STATE_FILE.write_text(json.dumps(state, indent=1))
+    if state.get("note") and state["note"] != note_before:
+        app_call("POST", "/api/status", {"text": state["note"]})
 
 
 if __name__ == "__main__":

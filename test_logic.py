@@ -19,27 +19,13 @@ T = lambda h, m: dt.datetime(2026, 12, 1, h, m, tzinfo=TZ)
 fresh = lambda: {"day": "2026-12-01", "manual": False, "done": False, "off_at": None}
 w = lambda: (40, "test")
 
-ICS = """BEGIN:VCALENDAR
-VERSION:2.0
-BEGIN:VEVENT
-UID:1
-DTSTART;VALUE=DATE:20261201
-DTEND;VALUE=DATE:20261202
-SUMMARY:boiler
-END:VEVENT
-BEGIN:VEVENT
-UID:2
-DTSTART:20261203T050000Z
-DTEND:20261203T060000Z
-SUMMARY:boiler 25
-END:VEVENT
-END:VCALENDAR"""
+DAYS = {"2026-12-01": {"time": "20:30", "minutes": None}, "2026-12-04": {"time": "12:00", "minutes": 25}}
 
-# calendar: all-day -> 20:30; timed -> its time + minutes from title
-assert todays_start(ICS, D) == (T(20, 30), None)
-s3 = todays_start(ICS, dt.date(2026, 12, 3))
-assert s3[0].hour == 7 and s3[1] == 25
-assert todays_start(ICS, dt.date(2026, 12, 2)) is None
+# schedule from the app
+assert todays_start(DAYS, D) == (T(20, 30), None)
+s4 = todays_start(DAYS, dt.date(2026, 12, 4))
+assert s4[0].hour == 12 and s4[1] == 25
+assert todays_start(DAYS, dt.date(2026, 12, 2)) is None
 
 # weather rules
 assert minutes_for(25, 30) == 0 and minutes_for(12, 20) == 35 and minutes_for(2, 10) == 70
