@@ -1,0 +1,22 @@
+{
+ "default_time": "20:30",
+ "location": {"name": "Petah Tikva", "lat": 32.087, "lon": 34.887},
+ "duration_rules": [
+  {"min_radiation": 22, "minutes": 0},
+  {"min_radiation": 16, "minutes": 20},
+  {"min_radiation": 10, "minutes": 35},
+  {"min_radiation": 5,  "minutes": 50},
+  {"min_radiation": 0,  "minutes": 60}
+ ],
+ "cold_day": {"below_c": 14, "extra_minutes": 10},
+ "max_minutes": 90,
+ "max_late_minutes": 120,
+ "assistant": {
+  "language": "en-US",
+  "on": "turn on boiler",
+  "off": "turn off boiler",
+  "query": "is boiler on",
+  "on_words": [" is on", "turned on", "currently on"],
+  "off_words": [" is off", "turned off", "currently off"]
+ }
+}
