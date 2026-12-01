@@ -87,7 +87,7 @@ async function api(path, opts = {}) {
 function showPin(wrong) {
   $("#app").innerHTML = `<div class="pin"><h1>🔥 הדוד</h1>
     <div class="sub">${wrong ? "קוד שגוי, נסה שוב" : "הכנס קוד"}</div>
-    <input id="p" type="password" inputmode="numeric" autofocus>
+    <input id="p" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" dir="ltr">
     <button class="btn save" id="go">כניסה</button></div>`;
   $("#go").onclick = () => { pin = $("#p").value.trim(); try { localStorage.setItem("pin", pin); } catch {} ; start(); };
   $("#p").onkeydown = e => e.key === "Enter" && $("#go").click();
