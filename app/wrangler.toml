@@ -2,6 +2,12 @@ name = "boiler"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+GH_REPO = "shmuelhoro-glitch/boiler-scheduler"
+
 [[rules]]
 type = "Text"
 globs = ["**/*.html", "**/*.svg"]

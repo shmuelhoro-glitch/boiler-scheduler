@@ -160,11 +160,11 @@ def main():
     state = load_state(today)
     schedule = todays_start(app_call("GET", "/api/schedule")["days"], today)
     print(f"{now:%Y-%m-%d %H:%M} schedule={schedule} state={state}")
-    note_before = state.get("note")
+    before = (state.get("note"), state.get("off_at"))
     state = step(now, state, Assistant(), schedule, lambda: weather_minutes(today))
     STATE_FILE.write_text(json.dumps(state, indent=1))
-    if state.get("note") and state["note"] != note_before:
-        app_call("POST", "/api/status", {"text": state["note"]})
+    if (state.get("note"), state.get("off_at")) != before:  # the app needs off_at to wake us on time
+        app_call("POST", "/api/status", {"text": state.get("note"), "off_at": state.get("off_at")})
 
 
 if __name__ == "__main__":

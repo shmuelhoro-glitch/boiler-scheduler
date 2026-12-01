@@ -30,7 +30,42 @@ async function load(env) {
   return (await env.SCHED.get(KEY, "json")) || { days: {}, status: null };
 }
 
+// Israel local time parts
+function nowIL() {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit",
+      day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}:${p.minute}`, minute: Number(p.minute) };
+}
+
+async function dispatch(env, why) {
+  const r = await fetch(
+    `https://api.github.com/repos/${env.GH_REPO}/actions/workflows/run.yml/dispatches`,
+    { method: "POST", body: JSON.stringify({ ref: "main" }),
+      headers: { authorization: `Bearer ${env.GH_TOKEN}`, accept: "application/vnd.github+json",
+                 "user-agent": "boiler-app" } });
+  console.log("dispatch", why, r.status);
+  return r.ok;
+}
+
 export default {
+  // runs every minute: start the GitHub job exactly when something is due
+  async scheduled(_event, env) {
+    const data = await load(env);
+    const t = nowIL();
+    const st = data.status || {};
+    const reasons = [];
+    if (data.days[t.day]?.time === t.hm) reasons.push("start");
+    if (st.off_at && Date.now() >= Date.parse(st.off_at) && st.off_sent !== st.off_at) reasons.push("off");
+    if (t.minute % 10 === 0) reasons.push("check");
+    if (!reasons.length) return;
+    if (await dispatch(env, reasons.join("+")) && reasons.includes("off")) {
+      data.status = { ...st, off_sent: st.off_at };
+      await env.SCHED.put(KEY, JSON.stringify(data));
+    }
+  },
+
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === "/") {
@@ -59,7 +94,7 @@ export default {
     } else if (day && req.method === "DELETE") {
       delete data.days[day];
     } else if (url.pathname === "/api/status" && req.method === "POST") {
-      data.status = { ...(await req.json()), at: new Date().toISOString() };
+      data.status = { ...(data.status || {}), ...(await req.json()), at: new Date().toISOString() };
     } else {
       return json({ error: "bad request" }, 400);
     }

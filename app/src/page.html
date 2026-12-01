@@ -139,20 +139,25 @@ async function tap(k) {
     data.days = r.days; render(); return;
   }
   const e = data.days[k];
-  $("#sheet").innerHTML = `<h3>${fmt(k)}</h3>
+  $("#sheet").innerHTML = `<h3 style="display:flex;justify-content:space-between">${fmt(k)}
+    <button id="x" aria-label="סגירה" style="border:0;background:none;color:var(--muted);font-size:24px;cursor:pointer">✕</button></h3>
     <label>שעת הפעלה</label><input id="t" type="time" value="${e.time}">
     <label>כמה דקות (ריק = לפי מזג האוויר)</label>
     <input id="mn" type="number" inputmode="numeric" min="0" max="180" placeholder="לפי מזג האוויר" value="${e.minutes ?? ""}">
     <div class="row"><button class="btn save" id="sv">שמירה</button><button class="btn del" id="dl">ביטול ההפעלה</button></div>`;
   $("#bg").classList.add("open");
-  $("#sv").onclick = async () => {
+  // save as soon as a value changes (phone pickers can swallow the save tap)
+  const save = async () => {
+    if (!$("#t").value) return;
     const r = await api(`/api/day/${k}`, { method: "PUT", body: JSON.stringify({ time: $("#t").value, minutes: $("#mn").value }) });
-    if (r.days) data.days = r.days; close();
+    if (r.days) data.days = r.days;
   };
+  $("#t").onchange = save; $("#mn").onchange = save;
+  $("#sv").onclick = async () => { await save(); close(); };
+  $("#x").onclick = close;
   $("#dl").onclick = async () => { const r = await api(`/api/day/${k}`, { method: "DELETE" }); data.days = r.days; close(); };
 }
 function close() { $("#bg").classList.remove("open"); render(); }
-$("#bg").onclick = e => e.target.id === "bg" && close();
 
 pin ? start().catch(() => {}) : showPin();
 // refresh when the app comes back to the foreground
