@@ -4,7 +4,7 @@ import ICON_SVG from "./icon.svg";
 import ICON_PNG from "./icon.png";
 
 const MANIFEST = JSON.stringify({
-  name: "׳”׳“׳•׳“", short_name: "׳”׳“׳•׳“", lang: "he", dir: "rtl",
+  name: "הדוד", short_name: "הדוד", lang: "he", dir: "rtl",
   start_url: "/", display: "standalone", background_color: "#f4f1ea", theme_color: "#f4f1ea",
   icons: [
     { src: "/icon.png", sizes: "512x512", type: "image/png", purpose: "any" },
@@ -43,7 +43,7 @@ async function dispatch(env, why) {
   const r = await fetch(
     `https://api.github.com/repos/${env.GH_REPO}/actions/workflows/run.yml/dispatches`,
     { method: "POST", body: JSON.stringify({ ref: "main" }),
-      headers: { authorization: `Bearer ${(env.GH_TOKEN || "").replace(/[ן»¿\s]/g, "")}`, accept: "application/vnd.github+json",
+      headers: { authorization: `Bearer ${(env.GH_TOKEN || "").replace(/[﻿\s]/g, "")}`, accept: "application/vnd.github+json",
                  "user-agent": "boiler-app" } });
   console.log("dispatch", why, r.status);
   return r.ok;

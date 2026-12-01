@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f4f1ea">
-<title>׳”׳“׳•׳“</title>
+<title>הדוד</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="׳”׳“׳•׳“">
+<meta name="apple-mobile-web-app-title" content="הדוד">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root {
@@ -70,8 +70,8 @@
 <main id="app"></main>
 <div class="sheet-bg" id="bg"><div class="sheet" id="sheet"></div></div>
 <script>
-const DOW = ["׳׳³","׳‘׳³","׳’׳³","׳“׳³","׳”׳³","׳•׳³","׳©׳³"];
-const MONTHS = ["׳™׳ ׳•׳׳¨","׳₪׳‘׳¨׳•׳׳¨","׳׳¨׳¥","׳׳₪׳¨׳™׳","׳׳׳™","׳™׳•׳ ׳™","׳™׳•׳׳™","׳׳•׳’׳•׳¡׳˜","׳¡׳₪׳˜׳׳‘׳¨","׳׳•׳§׳˜׳•׳‘׳¨","׳ ׳•׳‘׳׳‘׳¨","׳“׳¦׳׳‘׳¨"];
+const DOW = ["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 let pin = ""; try { pin = localStorage.getItem("pin") || ""; } catch {}
 // login link: /#pin=XXXX saves the code once, then removes it from the address bar
 const hashPin = location.hash.match(/pin=(\d+)/)?.[1];
@@ -88,10 +88,10 @@ async function api(path, opts = {}) {
 }
 
 function showPin(wrong) {
-  $("#app").innerHTML = `<div class="pin"><h1>נ”¥ ׳”׳“׳•׳“</h1>
-    <div class="sub">${wrong ? "׳§׳•׳“ ׳©׳’׳•׳™, ׳ ׳¡׳” ׳©׳•׳‘" : "׳”׳›׳ ׳¡ ׳§׳•׳“"}</div>
+  $("#app").innerHTML = `<div class="pin"><h1>🔥 הדוד</h1>
+    <div class="sub">${wrong ? "קוד שגוי, נסה שוב" : "הכנס קוד"}</div>
     <input id="p" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" dir="ltr">
-    <button class="btn save" id="go">׳›׳ ׳™׳¡׳”</button></div>`;
+    <button class="btn save" id="go">כניסה</button></div>`;
   $("#go").onclick = () => { pin = $("#p").value.trim(); try { localStorage.setItem("pin", pin); } catch {} ; start(); };
   $("#p").onkeydown = e => { if (e.key === "Enter") $("#go").click(); };
 }
@@ -102,12 +102,12 @@ const defTime = d => d.getDay() === 5 ? data.defaults.friday : data.defaults.wee
 
 function statusLine() {
   const next = Object.keys(data.days).filter(d => d >= todayIso).sort()[0];
-  let s = next ? `׳”׳”׳₪׳¢׳׳” ׳”׳‘׳׳”: <b>${fmt(next)} ׳‘-${data.days[next].time}</b>` : "׳׳™׳ ׳”׳₪׳¢׳׳•׳× ׳׳×׳•׳›׳ ׳ ׳•׳×";
+  let s = next ? `ההפעלה הבאה: <b>${fmt(next)} ב-${data.days[next].time}</b>` : "אין הפעלות מתוכננות";
   const st = data.status;
   if (st && st.text) s += `<br><span style="color:var(--muted)">${st.text}</span>`;
   return s;
 }
-function fmt(d) { const x = new Date(d + "T00:00"); return `׳™׳•׳ ${DOW[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`; }
+function fmt(d) { const x = new Date(d + "T00:00"); return `יום ${DOW[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`; }
 
 function render() {
   const y = view.getFullYear(), m = view.getMonth();
@@ -119,15 +119,15 @@ function render() {
     cells += `<button class="${cls}" data-d="${k}" ${k < todayIso ? "disabled" : ""}>
       <span class="n">${i}</span><span class="t">${e ? e.time : ""}</span></button>`;
   }
-  $("#app").innerHTML = `<h1>נ”¥ ׳”׳“׳•׳“</h1>
-    <div class="sub">׳‘׳—׳™׳¨׳× ׳™׳׳™׳ ׳׳”׳₪׳¢׳׳” ֲ· ׳‘׳¨׳™׳¨׳× ׳׳—׳“׳ ${data.defaults.weekday}, ׳©׳™׳©׳™ ${data.defaults.friday}</div>
+  $("#app").innerHTML = `<h1>🔥 הדוד</h1>
+    <div class="sub">בחירת ימים להפעלה · ברירת מחדל ${data.defaults.weekday}, שישי ${data.defaults.friday}</div>
     <div class="status">${statusLine()}</div>
     <div class="cal"><div class="head">
-      <button class="nav" id="prev" aria-label="׳—׳•׳“׳© ׳§׳•׳“׳">ג€÷</button>
+      <button class="nav" id="prev" aria-label="חודש קודם">›</button>
       <h2>${MONTHS[m]} ${y}</h2>
-      <button class="nav" id="next" aria-label="׳—׳•׳“׳© ׳”׳‘׳">ג€¹</button></div>
+      <button class="nav" id="next" aria-label="חודש הבא">‹</button></div>
       <div class="grid">${cells}</div></div>
-    <div class="hint">׳׳—׳™׳¦׳” ׳¢׳ ׳™׳•׳ ׳׳•׳¡׳™׳₪׳” ׳”׳₪׳¢׳׳” ֲ· ׳׳—׳™׳¦׳” ׳¢׳ ׳™׳•׳ ׳׳¡׳•׳׳ ׳׳¢׳¨׳™׳›׳”</div>`;
+    <div class="hint">לחיצה על יום מוסיפה הפעלה · לחיצה על יום מסומן לעריכה</div>`;
   $("#prev").onclick = () => { view.setMonth(m - 1); render(); };
   $("#next").onclick = () => { view.setMonth(m + 1); render(); };
   document.querySelectorAll(".day:not(:disabled)").forEach(b => b.onclick = () => tap(b.dataset.d));
@@ -140,11 +140,11 @@ async function tap(k) {
   }
   const e = data.days[k];
   $("#sheet").innerHTML = `<h3 style="display:flex;justify-content:space-between">${fmt(k)}
-    <button id="x" aria-label="׳¡׳’׳™׳¨׳”" style="border:0;background:none;color:var(--muted);font-size:24px;cursor:pointer">ג•</button></h3>
-    <label>׳©׳¢׳× ׳”׳₪׳¢׳׳”</label><input id="t" type="time" value="${e.time}">
-    <label>׳›׳׳” ׳“׳§׳•׳× (׳¨׳™׳§ = ׳׳₪׳™ ׳׳–׳’ ׳”׳׳•׳•׳™׳¨)</label>
-    <input id="mn" type="number" inputmode="numeric" min="0" max="60" placeholder="׳׳₪׳™ ׳׳–׳’ ׳”׳׳•׳•׳™׳¨" value="${e.minutes ?? ""}">
-    <div class="row"><button class="btn save" id="sv">׳©׳׳™׳¨׳”</button><button class="btn del" id="dl">׳‘׳™׳˜׳•׳ ׳”׳”׳₪׳¢׳׳”</button></div>`;
+    <button id="x" aria-label="סגירה" style="border:0;background:none;color:var(--muted);font-size:24px;cursor:pointer">✕</button></h3>
+    <label>שעת הפעלה</label><input id="t" type="time" value="${e.time}">
+    <label>כמה דקות (ריק = לפי מזג האוויר)</label>
+    <input id="mn" type="number" inputmode="numeric" min="0" max="60" placeholder="לפי מזג האוויר" value="${e.minutes ?? ""}">
+    <div class="row"><button class="btn save" id="sv">שמירה</button><button class="btn del" id="dl">ביטול ההפעלה</button></div>`;
   $("#bg").classList.add("open");
   // save as soon as a value changes (phone pickers can swallow the save tap)
   const save = async () => {
