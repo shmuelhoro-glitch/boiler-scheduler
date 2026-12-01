@@ -17,6 +17,13 @@ ROOT = Path(__file__).parent
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
 STATE_FILE = ROOT / "state.json"
 
+# local runs: read KEY=value lines from .env (never committed)
+if (ROOT / ".env").exists():
+    for line in (ROOT / ".env").read_text(encoding="utf-8").splitlines():
+        if "=" in line and not line.strip().startswith("#"):
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"'))
+
 
 # ---------- calendar ----------
 def todays_start(ics_text: str, today: dt.date):
@@ -89,10 +96,14 @@ class Assistant:
             token_uri="https://oauth2.googleapis.com/token",
         )
         creds.refresh(Request())
-        self._ta = TextAssistant(creds, language_code=CONFIG["assistant"]["language"])
+        self._ta = TextAssistant(creds, language_code=CONFIG["assistant"]["language"], display=True)
 
     def say(self, text: str) -> str:
-        reply = self._ta.assist(text)[0] or ""
+        txt, html = self._ta.assist(text)[:2]
+        if isinstance(html, bytes):
+            html = html.decode("utf-8", "ignore")
+        html = re.sub(r"(?s)<(script|style).*?</\1>", " ", html or "")
+        reply = txt or " ".join(re.sub(r"<[^>]+>", " ", html).split())
         print(f"  > {text!r} -> {reply!r}")
         return reply
 
