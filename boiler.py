@@ -159,7 +159,10 @@ def main():
     now = dt.datetime.now(TZ)
     today = now.date()
     state = load_state(today)
-    ics = requests.get(os.environ["CALENDAR_ICS_URL"], timeout=20).text
+    try:
+        ics = requests.get(os.environ["CALENDAR_ICS_URL"].strip("﻿ \n\r\t"), timeout=20).text
+    except Exception as e:  # never print the secret URL
+        sys.exit(f"calendar fetch failed: {type(e).__name__}")
     schedule = todays_start(ics, today)
     print(f"{now:%Y-%m-%d %H:%M} schedule={schedule} state={state}")
     state = step(now, state, Assistant(), schedule, lambda: weather_minutes(today))
