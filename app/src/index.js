@@ -4,7 +4,7 @@ import ICON_SVG from "./icon.svg";
 import ICON_PNG from "./icon.png";
 
 const MANIFEST = JSON.stringify({
-  name: "הדוד", short_name: "הדוד", lang: "he", dir: "rtl",
+  name: "׳”׳“׳•׳“", short_name: "׳”׳“׳•׳“", lang: "he", dir: "rtl",
   start_url: "/", display: "standalone", background_color: "#f4f1ea", theme_color: "#f4f1ea",
   icons: [
     { src: "/icon.png", sizes: "512x512", type: "image/png", purpose: "any" },
@@ -43,7 +43,7 @@ async function dispatch(env, why) {
   const r = await fetch(
     `https://api.github.com/repos/${env.GH_REPO}/actions/workflows/run.yml/dispatches`,
     { method: "POST", body: JSON.stringify({ ref: "main" }),
-      headers: { authorization: `Bearer ${(env.GH_TOKEN || "").replace(/[﻿\s]/g, "")}`, accept: "application/vnd.github+json",
+      headers: { authorization: `Bearer ${(env.GH_TOKEN || "").replace(/[ן»¿\s]/g, "")}`, accept: "application/vnd.github+json",
                  "user-agent": "boiler-app" } });
   console.log("dispatch", why, r.status);
   return r.ok;
@@ -89,7 +89,7 @@ export default {
       const body = await req.json();
       if (!/^\d{2}:\d{2}$/.test(body.time || "")) return json({ error: "time" }, 400);
       const minutes = body.minutes == null || body.minutes === "" ? null : Number(body.minutes);
-      if (minutes !== null && !(minutes >= 0 && minutes <= 180)) return json({ error: "minutes" }, 400);
+      if (minutes !== null && !(minutes >= 0 && minutes <= 60)) return json({ error: "minutes" }, 400);
       data.days[day] = { time: body.time, minutes };
     } else if (day && req.method === "DELETE") {
       delete data.days[day];

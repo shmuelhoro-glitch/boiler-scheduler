@@ -2,13 +2,13 @@
  "location": {"name": "Petah Tikva", "lat": 32.087, "lon": 34.887},
  "duration_rules": [
   {"min_radiation": 22, "minutes": 0},
-  {"min_radiation": 16, "minutes": 25},
-  {"min_radiation": 10, "minutes": 45},
-  {"min_radiation": 5,  "minutes": 60},
-  {"min_radiation": 0,  "minutes": 75}
+  {"min_radiation": 16, "minutes": 20},
+  {"min_radiation": 10, "minutes": 35},
+  {"min_radiation": 0,  "minutes": 60}
  ],
- "cold_day": {"below_c": 14, "extra_minutes": 15},
- "max_minutes": 90,
+ "cold_day": {"below_c": 14, "extra_minutes": 25},
+ "max_minutes": 60,
+ "switcher_auto_off_minutes": 60,
  "max_late_minutes": 120,
  "assistant": {
   "language": "en-US",

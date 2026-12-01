@@ -131,7 +131,8 @@ def step(now: dt.datetime, state: dict, assistant, schedule, get_minutes) -> dic
         return state
 
     # 2. detect manual turn-on (on, and not by us)
-    if not state.get("off_at") and not state["manual"]:
+    ours = state.get("ours_until") and now < dt.datetime.fromisoformat(state["ours_until"])
+    if not state.get("off_at") and not ours and not state["manual"]:
         if assistant.is_on():
             state["manual"] = True
             state["note"] = f"היום ({now:%d/%m}): הדוד הופעל ידנית, ההפעלה האוטומטית בוטלה"
@@ -139,7 +140,7 @@ def step(now: dt.datetime, state: dict, assistant, schedule, get_minutes) -> dic
 
     # 3. scheduled run
     # (a new time picked after today's run counts as a new run)
-    if schedule and not state["manual"] and not state.get("off_at") \
+    if schedule and not state["manual"] and not state.get("off_at") and not ours \
             and state.get("done_for") != f"{schedule[0]:%H:%M}":
         start, override = schedule
         late = (now - start).total_seconds() / 60
@@ -152,8 +153,13 @@ def step(now: dt.datetime, state: dict, assistant, schedule, get_minutes) -> dic
             state["note"] = (f"היום ({now:%d/%m}): הופעל ב-{now:%H:%M} ל-{minutes} דקות ({how})" if minutes > 0
                              else f"היום ({now:%d/%m}): יום שמשי, לא היה צורך להפעיל")
             if minutes > 0:
+                minutes = min(minutes, CONFIG["max_minutes"])
                 assistant.say(CONFIG["assistant"]["on"])
-                state["off_at"] = (now + dt.timedelta(minutes=minutes)).isoformat()
+                end = now + dt.timedelta(minutes=minutes)
+                state["ours_until"] = (end + dt.timedelta(minutes=5)).isoformat()  # Google state lags a bit
+                # the Switcher turns itself off after its own timer, so no off command is needed then
+                if minutes < CONFIG["switcher_auto_off_minutes"]:
+                    state["off_at"] = end.isoformat()
     return state
 
 
