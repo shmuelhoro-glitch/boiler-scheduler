@@ -131,20 +131,23 @@ def step(now: dt.datetime, state: dict, assistant, schedule, get_minutes) -> dic
         return state
 
     # 2. detect manual turn-on (on, and not by us)
-    if not state.get("off_at") and not state["done"] and not state["manual"]:
+    if not state.get("off_at") and not state["manual"]:
         if assistant.is_on():
             state["manual"] = True
             state["note"] = f"היום ({now:%d/%m}): הדוד הופעל ידנית, ההפעלה האוטומטית בוטלה"
             print("  manual turn-on detected -> skipping today")
 
     # 3. scheduled run
-    if schedule and not state["done"] and not state["manual"]:
+    # (a new time picked after today's run counts as a new run)
+    if schedule and not state["manual"] and not state.get("off_at") \
+            and state.get("done_for") != f"{schedule[0]:%H:%M}":
         start, override = schedule
         late = (now - start).total_seconds() / 60
         if 0 <= late <= CONFIG["max_late_minutes"]:
             minutes, why = (override, "set by user") if override is not None else get_minutes()
             print(f"  scheduled run: {minutes} min ({why})")
             state["done"] = True
+            state["done_for"] = f"{start:%H:%M}"
             how = "לפי בחירה" if override is not None else "לפי מזג האוויר"
             state["note"] = (f"היום ({now:%d/%m}): הופעל ב-{now:%H:%M} ל-{minutes} דקות ({how})" if minutes > 0
                              else f"היום ({now:%d/%m}): יום שמשי, לא היה צורך להפעיל")

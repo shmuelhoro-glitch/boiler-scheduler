@@ -28,7 +28,7 @@ assert s4[0].hour == 12 and s4[1] == 25
 assert todays_start(DAYS, dt.date(2026, 12, 2)) is None
 
 # weather rules
-assert minutes_for(25, 30) == 0 and minutes_for(12, 20) == 35 and minutes_for(2, 10) == 70
+assert minutes_for(25, 30) == 0 and minutes_for(12, 20) == 45 and minutes_for(2, 10) == 90
 
 sched = (T(20, 30), None)
 # before time: nothing
@@ -47,4 +47,10 @@ a = Fake(); s = step(T(20, 31), s, a, sched, w); assert a.said == [] and not s["
 a = Fake(); s = step(T(20, 31), fresh(), a, sched, lambda: (0, "sunny")); assert s["done"] and a.said == []
 # too late (missed by >2h) -> skip
 a = Fake(); s = step(T(23, 0), fresh(), a, sched, w); assert not s["done"] and a.said == []
+# ran at 13:18, then user picks 20:30 the same day -> runs again at 20:30
+s = fresh(); s.update(done=True, done_for="13:18")
+a = Fake(); s = step(T(20, 31), s, a, sched, w); assert a.said == ["turn on boiler"]
+# manual turn-on after an earlier run still cancels the later one
+s = fresh(); s.update(done=True, done_for="13:18")
+a = Fake(on=True); s = step(T(18, 0), s, a, sched, w); assert s["manual"]
 print("all tests passed")
