@@ -1,9 +1,7 @@
 {
- "day": "2026-12-06",
- "manual": true,
- "done": true,
+ "day": "2026-12-07",
+ "manual": false,
+ "done": false,
  "note": "\u05d4\u05d9\u05d5\u05dd (06/12): \u05d4\u05d3\u05d5\u05d3 \u05d4\u05d5\u05e4\u05e2\u05dc \u05d9\u05d3\u05e0\u05d9\u05ea, \u05d4\u05d4\u05e4\u05e2\u05dc\u05d4 \u05d4\u05d0\u05d5\u05d8\u05d5\u05de\u05d8\u05d9\u05ea \u05d1\u05d5\u05d8\u05dc\u05d4",
- "off_at": null,
- "done_for": "20:30",
- "ours_until": "2026-12-06T21:35:37.404314+02:00"
+ "off_at": null
 }
